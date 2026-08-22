@@ -87,6 +87,26 @@
   .fatura-row .fchevron { font-size: 13px; color: var(--ink-soft); transition: transform 0.15s ease; }
   .fatura-row.open .fchevron { transform: rotate(90deg); color: var(--navy); }
 
+  .badge-muhasebe {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    background: #EFE1F7;
+    color: #6B3FA0;
+    vertical-align: middle;
+  }
+
+  .kalem-tarih {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin-top: 2px;
+  }
+
   .fatura-head {
     display: grid;
     grid-template-columns: 130px 100px 1fr 90px 130px 20px;
@@ -251,6 +271,17 @@
     return String(s || '').toLocaleLowerCase('tr-TR');
   }
 
+  function harfIleBasliyorMu(fno) {
+    return /^[A-Za-zÇĞİÖŞÜçğıöşü]/.test(String(fno || '').trim());
+  }
+
+  function oranRenk(oran) {
+    // 0% = kirmizi (hue 0), 100% = yesil (hue 120) - dogrusal gecis
+    const o = Math.max(0, Math.min(100, Number(oran) || 0));
+    const hue = (o / 100) * 120;
+    return `hsl(${hue}, 68%, 45%)`;
+  }
+
   function faturalariGrupla(satirlar) {
     const map = new Map();
     for (const r of satirlar) {
@@ -275,11 +306,13 @@
   function detayTabloHtml(kalemler) {
     const satirlar = kalemler.map(r => {
       const oran = Number(r.SATIS_ORANI_YUZDE || 0);
+      const renk = oranRenk(oran);
       return `
         <tr>
           <td>
             <div class="stok-adi">${escHtml(r.STOK_ADI)}</div>
             <div class="stok-kodu">${escHtml(r.STOK_KODU)}${r.VARYANT ? ' · ' + escHtml(r.VARYANT) : ''}</div>
+            <div class="kalem-tarih">Alış tarihi: ${fmtTarih(r.FATURA_TARIHI)}</div>
           </td>
           <td class="num" data-label="Alınan">${fmtSayi(r.ALINAN_ADET)}</td>
           <td class="tutar" data-label="Alış Tutarı">${fmtTutar(r.ALIS_TUTARI)}</td>
@@ -287,8 +320,8 @@
           <td class="tutar" data-label="Satış Tutarı">${fmtTutar(r.SATIS_TUTARI)}</td>
           <td class="num" data-label="Kalan (tahmini)">${fmtSayi(r.TAHMINI_KALAN_ADET)}</td>
           <td class="oran-cell">
-            <div class="spool"><div class="spool-fill" style="width:${Math.min(oran,100)}%"></div></div>
-            <div class="oran-num">%${fmtSayi(oran)}</div>
+            <div class="spool"><div class="spool-fill" style="width:${Math.min(oran,100)}%; background:${renk}"></div></div>
+            <div class="oran-num" style="color:${renk}">%${fmtSayi(oran)}</div>
           </td>
         </tr>`;
     }).join('');
@@ -324,7 +357,7 @@
       return `
         <div>
           <div class="fatura-row ${acik ? 'open' : ''}" data-idx="${idx}">
-            <div class="fno">${escHtml(f.FICHENO)}</div>
+            <div class="fno">${escHtml(f.FICHENO)}${harfIleBasliyorMu(f.FICHENO) ? '<span class="badge-muhasebe">Muhasebe</span>' : ''}</div>
             <div class="ftarih">${fmtTarih(f.FATURA_TARIHI)}</div>
             <div class="fcari">${escHtml(f.CARI_ADI) || '—'}</div>
             <div class="fkalem">${f.kalemler.length} kalem</div>
