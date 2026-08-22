@@ -130,11 +130,63 @@
   }
 
   footer { margin-top: 40px; text-align: center; font-size: 12px; color: #9A9D9F; }
+  @media (max-width: 680px) {
+    body { padding: 24px 12px 60px; }
+    .wrap { max-width: 100%; }
+    h1 { font-size: 24px; margin-bottom: 18px; }
+    .toolbar { flex-direction: column; align-items: stretch; }
+    .status { text-align: right; }
 
-  @media (max-width: 720px) {
-    .fatura-row, .fatura-head { grid-template-columns: 1fr 90px 20px; }
-    .fatura-row .fno, .fatura-head .fno,
-    .fatura-row .ftutar, .fatura-head .ftutar { display: none; }
+    .fatura-head { display: none; }
+
+    .fatura-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      padding: 14px 40px 14px 14px;
+    }
+    .fatura-row .fno { order: 3; font-size: 12px; }
+    .fatura-row .ftarih { order: 2; font-size: 12.5px; color: var(--ink-soft); }
+    .fatura-row .fcari { order: 1; font-size: 15.5px; }
+    .fatura-row .fkalem { order: 4; text-align: left; font-size: 12px; }
+    .fatura-row .ftutar { order: 5; text-align: left; font-size: 13.5px; font-weight: 600; color: var(--navy-deep); }
+    .fatura-row .fchevron {
+      position: absolute; right: 14px; top: 50%; transform: translateY(-50%) rotate(0deg);
+    }
+    .fatura-row.open .fchevron { transform: translateY(-50%) rotate(90deg); }
+
+    .detay-panel { padding: 10px 12px 16px; }
+
+    .detay-tablo thead { display: none; }
+    .detay-tablo, .detay-tablo tbody, .detay-tablo tr, .detay-tablo td { display: block; width: 100%; }
+    .detay-tablo tr {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .detay-tablo tr:last-child { margin-bottom: 0; }
+    .detay-tablo td {
+      border-bottom: none !important;
+      padding: 4px 0 !important;
+      text-align: left !important;
+      font-size: 13.5px;
+    }
+    .detay-tablo td.num, .detay-tablo td.tutar { display: flex; justify-content: space-between; }
+    .detay-tablo td[data-label]::before {
+      content: attr(data-label);
+      display: inline-block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+      font-weight: 600;
+      margin-right: 8px;
+    }
+    .detay-tablo td:first-child { padding-bottom: 8px !important; margin-bottom: 4px; border-bottom: 1px dashed var(--line) !important; }
+    .oran-cell { min-width: 0; }
   }
 </style>
 </head>
@@ -229,11 +281,11 @@
             <div class="stok-adi">${escHtml(r.STOK_ADI)}</div>
             <div class="stok-kodu">${escHtml(r.STOK_KODU)}${r.VARYANT ? ' · ' + escHtml(r.VARYANT) : ''}</div>
           </td>
-          <td class="num">${fmtSayi(r.ALINAN_ADET)}</td>
-          <td class="tutar">${fmtTutar(r.ALIS_TUTARI)}</td>
-          <td class="num">${fmtSayi(r.SATILAN_ADET)}</td>
-          <td class="tutar">${fmtTutar(r.SATIS_TUTARI)}</td>
-          <td class="num">${fmtSayi(r.TAHMINI_KALAN_ADET)}</td>
+          <td class="num" data-label="Alınan">${fmtSayi(r.ALINAN_ADET)}</td>
+          <td class="tutar" data-label="Alış Tutarı">${fmtTutar(r.ALIS_TUTARI)}</td>
+          <td class="num" data-label="Satılan">${fmtSayi(r.SATILAN_ADET)}</td>
+          <td class="tutar" data-label="Satış Tutarı">${fmtTutar(r.SATIS_TUTARI)}</td>
+          <td class="num" data-label="Kalan (tahmini)">${fmtSayi(r.TAHMINI_KALAN_ADET)}</td>
           <td class="oran-cell">
             <div class="spool"><div class="spool-fill" style="width:${Math.min(oran,100)}%"></div></div>
             <div class="oran-num">%${fmtSayi(oran)}</div>
