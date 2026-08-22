@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alış Fatura Satış Takip — Ertunç Tekstil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #EEEDE7;
+    --surface: #FFFFFF;
+    --ink: #23262B;
+    --ink-soft: #63666D;
+    --line: #DEDCD3;
+    --navy: #26344A;
+    --navy-deep: #17212F;
+    --gold: #B8912F;
+    --gold-soft: #E9DCB4;
+    --danger: #A13A2C;
+    --ok-bg: #EEF4EC;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', system-ui, sans-serif;
+    min-height: 100vh;
+    padding: 48px 20px 80px;
+  }
+
+  .wrap { max-width: 1040px; margin: 0 auto; }
+
+  .eyebrow {
+    font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--gold); font-weight: 600;
+  }
+
+  h1 {
+    font-family: 'Fraunces', serif; font-weight: 600;
+    font-size: clamp(28px, 4vw, 38px);
+    margin: 4px 0 28px; color: var(--navy-deep); letter-spacing: -0.01em;
+  }
+
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+
+  .search-box {
+    flex: 1; min-width: 220px;
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 11px 14px; font-size: 14px; background: var(--surface);
+  }
+  .search-box:focus { outline: none; border-color: var(--navy); }
+
+  .status { font-size: 13px; color: var(--ink-soft); }
+  .status.error { color: var(--danger); }
+
+  .fatura-list {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .fatura-row {
+    display: grid;
+    grid-template-columns: 130px 100px 1fr 90px 130px 20px;
+    gap: 14px;
+    align-items: center;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  .fatura-row:last-child { border-bottom: none; }
+  .fatura-row:hover { background: #FAFAF7; }
+  .fatura-row.open { background: var(--ok-bg); }
+
+  .fatura-row .fno { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--ink-soft); }
+  .fatura-row .ftarih { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+  .fatura-row .fcari { font-weight: 600; color: var(--navy-deep); font-size: 14.5px; }
+  .fatura-row .fkalem { font-size: 12.5px; color: var(--ink-soft); text-align: right; }
+  .fatura-row .ftutar { font-family: 'JetBrains Mono', monospace; font-size: 13.5px; text-align: right; color: var(--ink-soft); }
+  .fatura-row .fchevron { font-size: 13px; color: var(--ink-soft); transition: transform 0.15s ease; }
+  .fatura-row.open .fchevron { transform: rotate(90deg); color: var(--navy); }
+
+  .fatura-head {
+    display: grid;
+    grid-template-columns: 130px 100px 1fr 90px 130px 20px;
+    gap: 14px;
+    padding: 10px 16px;
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--ink-soft); font-weight: 600;
+    background: #F5F4EF;
+    border-bottom: 1px solid var(--line);
+  }
+  .fatura-head .fkalem, .fatura-head .ftutar { text-align: right; }
+
+  .detay-panel {
+    display: none;
+    padding: 16px 16px 20px;
+    background: #FBFBF8;
+    border-bottom: 1px solid var(--line);
+  }
+  .detay-panel.show { display: block; }
+
+  table.detay-tablo { width: 100%; border-collapse: collapse; }
+  .detay-tablo thead th {
+    text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--ink-soft); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line);
+  }
+  .detay-tablo tbody td { padding: 10px; font-size: 13.5px; border-bottom: 1px solid #EDEBE3; vertical-align: middle; }
+  .detay-tablo tbody tr:last-child td { border-bottom: none; }
+
+  .stok-adi { font-weight: 600; color: var(--navy-deep); }
+  .stok-kodu { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--ink-soft); }
+  .num { font-family: 'JetBrains Mono', monospace; text-align: right; white-space: nowrap; }
+  .tutar { font-family: 'JetBrains Mono', monospace; text-align: right; white-space: nowrap; color: var(--ink-soft); }
+
+  .oran-cell { min-width: 140px; }
+  .spool { position: relative; height: 7px; border-radius: 4px; background: #ECE7D6; overflow: hidden; margin-bottom: 4px; }
+  .spool-fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--gold-soft), var(--gold)); border-radius: 4px; }
+  .oran-num { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; color: var(--navy-deep); }
+
+  .empty-state, .loading-state {
+    text-align: center; padding: 60px 20px; color: var(--ink-soft); font-size: 14px;
+  }
+
+  footer { margin-top: 40px; text-align: center; font-size: 12px; color: #9A9D9F; }
+
+  @media (max-width: 720px) {
+    .fatura-row, .fatura-head { grid-template-columns: 1fr 90px 20px; }
+    .fatura-row .fno, .fatura-head .fno,
+    .fatura-row .ftutar, .fatura-head .ftutar { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="eyebrow">Ertunç Tekstil · Firma 030</div>
+    <h1>Alış Fatura Satış Takip</h1>
+
+    <div class="toolbar">
+      <input type="text" class="search-box" id="aramaKutu" placeholder="Fatura no veya cari adı ile ara…" autocomplete="off">
+      <span class="status" id="status"></span>
+    </div>
+
+    <div id="icerik">
+      <div class="loading-state">Yükleniyor…</div>
+    </div>
+
+    <footer>Navigator → Google Sheets üzerinden günlük güncellenir</footer>
+  </div>
+
+<script>
+  // n8n webhook URL'ini kendi kurulumuna göre güncelle
+  const WEBHOOK_URL = 'https://tuzwzs6k.rpcld.app/webhook/alis-fatura-takip';
+
+  const icerikEl = document.getElementById('icerik');
+  const statusEl = document.getElementById('status');
+  const aramaKutu = document.getElementById('aramaKutu');
+
+  let TUM_SATIRLAR = [];
+  let FATURALAR = [];
+  let acikFatura = null;
+
+  function fmtSayi(n) {
+    if (n === null || n === undefined || n === '') return '—';
+    return Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+  }
+  function fmtTutar(n) {
+    if (n === null || n === undefined || n === '') return '—';
+    return Number(n).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 });
+  }
+  function fmtTarih(d) {
+    if (!d) return '—';
+    const dt = new Date(d);
+    if (isNaN(dt)) return d;
+    return dt.toLocaleDateString('tr-TR');
+  }
+
+  function escHtml(s) {
+    if (s === null || s === undefined) return '';
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function trLower(s) {
+    // JS'in varsayilan toLowerCase()'i Turkce I/İ harflerini yanlis
+    // ceviriyor (Istanbul -> ı yerine baska bir karakter). tr-TR
+    // locale'i kullanarak dogru kucuk harfe cevirme yapiyoruz.
+    return String(s || '').toLocaleLowerCase('tr-TR');
+  }
+
+  function faturalariGrupla(satirlar) {
+    const map = new Map();
+    for (const r of satirlar) {
+      const key = r.FICHENO;
+      if (!map.has(key)) {
+        map.set(key, {
+          FICHENO: r.FICHENO,
+          FATURA_TARIHI: r.FATURA_TARIHI,
+          CARI_KODU: r.CARI_KODU,
+          CARI_ADI: r.CARI_ADI,
+          kalemler: [],
+          toplamAlisTutari: 0
+        });
+      }
+      const f = map.get(key);
+      f.kalemler.push(r);
+      f.toplamAlisTutari += Number(r.ALIS_TUTARI || 0);
+    }
+    return Array.from(map.values()).sort((a, b) => new Date(b.FATURA_TARIHI) - new Date(a.FATURA_TARIHI));
+  }
+
+  function detayTabloHtml(kalemler) {
+    const satirlar = kalemler.map(r => {
+      const oran = Number(r.SATIS_ORANI_YUZDE || 0);
+      return `
+        <tr>
+          <td>
+            <div class="stok-adi">${escHtml(r.STOK_ADI)}</div>
+            <div class="stok-kodu">${escHtml(r.STOK_KODU)}${r.VARYANT ? ' · ' + escHtml(r.VARYANT) : ''}</div>
+          </td>
+          <td class="num">${fmtSayi(r.ALINAN_ADET)}</td>
+          <td class="tutar">${fmtTutar(r.ALIS_TUTARI)}</td>
+          <td class="num">${fmtSayi(r.SATILAN_ADET)}</td>
+          <td class="tutar">${fmtTutar(r.SATIS_TUTARI)}</td>
+          <td class="num">${fmtSayi(r.TAHMINI_KALAN_ADET)}</td>
+          <td class="oran-cell">
+            <div class="spool"><div class="spool-fill" style="width:${Math.min(oran,100)}%"></div></div>
+            <div class="oran-num">%${fmtSayi(oran)}</div>
+          </td>
+        </tr>`;
+    }).join('');
+
+    return `
+      <table class="detay-tablo">
+        <thead>
+          <tr>
+            <th>Stok</th><th class="num">Alınan</th><th class="num">Alış Tutarı</th>
+            <th class="num">Satılan</th><th class="num">Satış Tutarı</th>
+            <th class="num">Kalan (tahmini)</th><th>Satış Oranı</th>
+          </tr>
+        </thead>
+        <tbody>${satirlar}</tbody>
+      </table>`;
+  }
+
+  function ciz(filtre) {
+    const q = trLower(filtre).trim();
+    const gosterilecek = q
+      ? FATURALAR.filter(f =>
+          trLower(f.FICHENO).includes(q) ||
+          trLower(f.CARI_ADI).includes(q))
+      : FATURALAR;
+
+    if (gosterilecek.length === 0) {
+      icerikEl.innerHTML = `<div class="empty-state">Eşleşen fatura bulunamadı.</div>`;
+      return;
+    }
+
+    const satirlarHtml = gosterilecek.map((f, idx) => {
+      const acik = acikFatura === f.FICHENO;
+      return `
+        <div>
+          <div class="fatura-row ${acik ? 'open' : ''}" data-idx="${idx}">
+            <div class="fno">${escHtml(f.FICHENO)}</div>
+            <div class="ftarih">${fmtTarih(f.FATURA_TARIHI)}</div>
+            <div class="fcari">${escHtml(f.CARI_ADI) || '—'}</div>
+            <div class="fkalem">${f.kalemler.length} kalem</div>
+            <div class="ftutar">${fmtTutar(f.toplamAlisTutari)}</div>
+            <div class="fchevron">▸</div>
+          </div>
+          <div class="detay-panel ${acik ? 'show' : ''}">
+            ${acik ? detayTabloHtml(f.kalemler) : ''}
+          </div>
+        </div>`;
+    }).join('');
+
+    icerikEl.innerHTML = `
+      <div class="fatura-list">
+        <div class="fatura-head">
+          <div>Fatura No</div><div>Tarih</div><div>Cari</div><div style="text-align:right">Kalem</div><div style="text-align:right">Tutar</div><div></div>
+        </div>
+        ${satirlarHtml}
+      </div>`;
+
+    icerikEl.querySelectorAll('.fatura-row').forEach(row => {
+      row.addEventListener('click', () => {
+        const idx = Number(row.getAttribute('data-idx'));
+        const f = gosterilecek[idx];
+        if (!f) return;
+        acikFatura = (acikFatura === f.FICHENO) ? null : f.FICHENO;
+        ciz(aramaKutu.value);
+      });
+    });
+  }
+
+  async function veriYukle() {
+    statusEl.textContent = 'Yükleniyor…';
+    statusEl.classList.remove('error');
+    try {
+      const res = await fetch(WEBHOOK_URL);
+      if (!res.ok) throw new Error(`Sunucu hatası (${res.status})`);
+      const data = await res.json();
+      TUM_SATIRLAR = Array.isArray(data) ? data : [];
+      FATURALAR = faturalariGrupla(TUM_SATIRLAR);
+      statusEl.textContent = `${FATURALAR.length} fatura, ${TUM_SATIRLAR.length} kalem`;
+      ciz('');
+    } catch (err) {
+      statusEl.textContent = err.message || 'Veri yüklenemedi.';
+      statusEl.classList.add('error');
+      icerikEl.innerHTML = `<div class="empty-state">Veri yüklenemedi. Sayfayı yenilemeyi dene.</div>`;
+    }
+  }
+
+  aramaKutu.addEventListener('input', () => ciz(aramaKutu.value));
+
+  veriYukle();
+</script>
+</body>
+</html>
