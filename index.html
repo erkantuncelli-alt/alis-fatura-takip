@@ -247,10 +247,20 @@
     if (n === null || n === undefined || n === '') return '—';
     return Number(n).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 });
   }
-  function fmtTarih(d) {
-    if (!d) return '—';
+  function parseTarih(d) {
+    if (!d) return null;
+    if (d instanceof Date) return d;
+    // Excel/Sheets bazen tarihi seri numara olarak dondurebilir
+    if (typeof d === 'number') {
+      return new Date(Math.round((d - 25569) * 86400 * 1000));
+    }
     const dt = new Date(d);
-    if (isNaN(dt)) return d;
+    return isNaN(dt) ? null : dt;
+  }
+
+  function fmtTarih(d) {
+    const dt = parseTarih(d);
+    if (!dt) return d || '—';
     return dt.toLocaleDateString('tr-TR');
   }
 
@@ -300,11 +310,21 @@
       f.kalemler.push(r);
       f.toplamAlisTutari += Number(r.ALIS_TUTARI || 0);
     }
-    return Array.from(map.values()).sort((a, b) => new Date(b.FATURA_TARIHI) - new Date(a.FATURA_TARIHI));
+    return Array.from(map.values()).sort((a, b) => {
+      const da = parseTarih(a.FATURA_TARIHI);
+      const db = parseTarih(b.FATURA_TARIHI);
+      if (!da && !db) return 0;
+      if (!da) return 1;
+      if (!db) return -1;
+      return db - da;   // en yeni ustte
+    });
   }
 
   function detayTabloHtml(kalemler) {
-    const satirlar = kalemler.map(r => {
+    const siraliKalemler = [...kalemler].sort((a, b) =>
+      Number(a.SATIS_ORANI_YUZDE || 0) - Number(b.SATIS_ORANI_YUZDE || 0));
+
+    const satirlar = siraliKalemler.map(r => {
       const oran = Number(r.SATIS_ORANI_YUZDE || 0);
       const renk = oranRenk(oran);
       return `
