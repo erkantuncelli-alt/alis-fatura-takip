@@ -269,6 +269,59 @@
     border-radius: 3px;
     padding: 0 1px;
   }
+
+  /* Detay modali */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(23,33,47,0.45);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 16px;
+    z-index: 50;
+    overflow-y: auto;
+  }
+  .modal-backdrop.show { display: flex; }
+
+  .modal-box {
+    background: var(--surface);
+    border-radius: 14px;
+    max-width: 900px;
+    width: 100%;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    overflow: hidden;
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 20px 22px;
+    border-bottom: 1px solid var(--line);
+    background: #F5F4EF;
+  }
+  .modal-head .mtitle { font-family: 'Fraunces', serif; font-size: 20px; color: var(--navy-deep); font-weight: 600; }
+  .modal-head .msub { font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; }
+  .modal-head .msub b { color: var(--ink); font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+
+  .modal-close {
+    border: none; background: var(--surface);
+    width: 34px; height: 34px; border-radius: 50%;
+    font-size: 16px; color: var(--ink-soft);
+    cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .modal-close:hover { background: #EFEDE4; color: var(--danger); }
+
+  .modal-body { padding: 18px 22px 24px; max-height: 70vh; overflow-y: auto; }
+
+  @media (max-width: 680px) {
+    .modal-backdrop { padding: 0; }
+    .modal-box { max-width: 100%; height: 100%; border-radius: 0; display: flex; flex-direction: column; }
+    .modal-body { max-height: none; flex: 1; }
+  }
 </style>
 </head>
 <body>
@@ -292,6 +345,19 @@
 
   <button class="top-btn" id="topBtn" title="Başa dön" aria-label="Başa dön">↑</button>
 
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <div class="mtitle" id="modalCari"></div>
+          <div class="msub">Fatura No: <b id="modalFno"></b> · Tarih: <b id="modalTarih"></b></div>
+        </div>
+        <button class="modal-close" id="modalClose" aria-label="Kapat">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
 <script>
   // n8n webhook URL'ini kendi kurulumuna göre güncelle
   const WEBHOOK_URL = 'https://tuzwzs6k.rpcld.app/webhook/alis-fatura-takip';
@@ -303,10 +369,15 @@
   const sonGuncellemeEl = document.getElementById('sonGuncelleme');
   const topBtn = document.getElementById('topBtn');
   const toolbarEl = document.getElementById('toolbar');
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modalCari = document.getElementById('modalCari');
+  const modalFno = document.getElementById('modalFno');
+  const modalTarih = document.getElementById('modalTarih');
+  const modalBody = document.getElementById('modalBody');
+  const modalClose = document.getElementById('modalClose');
 
   let TUM_SATIRLAR = [];
   let FATURALAR = [];
-  let acikFatura = null;
 
   function fmtSayi(n) {
     if (n === null || n === undefined || n === '') return '—';
@@ -447,6 +518,28 @@
       </table>`;
   }
 
+  function faturaAc(f) {
+    modalCari.textContent = f.CARI_ADI || '—';
+    modalFno.textContent = f.FICHENO;
+    modalTarih.textContent = fmtTarih(f.FATURA_TARIHI);
+    modalBody.innerHTML = detayTabloHtml(f.kalemler);
+    modalBackdrop.classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function modalKapat() {
+    modalBackdrop.classList.remove('show');
+    document.body.style.overflow = '';
+  }
+
+  modalClose.addEventListener('click', modalKapat);
+  modalBackdrop.addEventListener('click', (e) => {
+    if (e.target === modalBackdrop) modalKapat();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') modalKapat();
+  });
+
   function ciz(filtre) {
     const q = trLower(filtre).trim();
     const gosterilecek = q
@@ -460,23 +553,15 @@
       return;
     }
 
-    const satirlarHtml = gosterilecek.map((f, idx) => {
-      const acik = acikFatura === f.FICHENO;
-      return `
-        <div>
-          <div class="fatura-row ${acik ? 'open' : ''}" data-idx="${idx}">
-            <div class="fno">${escHtml(f.FICHENO)}${harfIleBasliyorMu(f.FICHENO) ? '<span class="badge-muhasebe">Muhasebe</span>' : ''}</div>
-            <div class="ftarih">${fmtTarih(f.FATURA_TARIHI)}</div>
-            <div class="fcari">${vurgula(f.CARI_ADI, q) || '—'}</div>
-            <div class="fkalem">${f.kalemler.length} kalem</div>
-            <div class="ftutar">${fmtTutar(f.toplamAlisTutari)}</div>
-            <div class="fchevron">▸</div>
-          </div>
-          <div class="detay-panel ${acik ? 'show' : ''}">
-            ${acik ? detayTabloHtml(f.kalemler) : ''}
-          </div>
-        </div>`;
-    }).join('');
+    const satirlarHtml = gosterilecek.map((f, idx) => `
+      <div class="fatura-row" data-idx="${idx}">
+        <div class="fno">${escHtml(f.FICHENO)}${harfIleBasliyorMu(f.FICHENO) ? '<span class="badge-muhasebe">Muhasebe</span>' : ''}</div>
+        <div class="ftarih">${fmtTarih(f.FATURA_TARIHI)}</div>
+        <div class="fcari">${vurgula(f.CARI_ADI, q) || '—'}</div>
+        <div class="fkalem">${f.kalemler.length} kalem</div>
+        <div class="ftutar">${fmtTutar(f.toplamAlisTutari)}</div>
+        <div class="fchevron">▸</div>
+      </div>`).join('');
 
     icerikEl.innerHTML = `
       <div class="fatura-list">
@@ -490,9 +575,7 @@
       row.addEventListener('click', () => {
         const idx = Number(row.getAttribute('data-idx'));
         const f = gosterilecek[idx];
-        if (!f) return;
-        acikFatura = (acikFatura === f.FICHENO) ? null : f.FICHENO;
-        ciz(aramaKutu.value);
+        if (f) faturaAc(f);
       });
     });
   }
