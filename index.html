@@ -594,7 +594,10 @@
       TUM_SATIRLAR = Array.isArray(data) ? data : [];
       FATURALAR = faturalariGrupla(TUM_SATIRLAR);
       statusEl.textContent = `${FATURALAR.length} fatura, ${TUM_SATIRLAR.length} kalem`;
-      sonGuncellemeEl.textContent = 'Son yüklenme: ' + new Date().toLocaleTimeString('tr-TR');
+      const veriZamani = TUM_SATIRLAR.length ? TUM_SATIRLAR[0].GUNCELLEME_ZAMANI : null;
+      sonGuncellemeEl.textContent = veriZamani
+        ? 'Veri güncellemesi: ' + veriZamani + ' · Sayfa yüklenme: ' + new Date().toLocaleTimeString('tr-TR')
+        : 'Son yüklenme: ' + new Date().toLocaleTimeString('tr-TR');
       ciz(aramaKutu.value);
     } catch (err) {
       statusEl.textContent = err.message || 'Veri yüklenemedi.';
