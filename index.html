@@ -344,6 +344,7 @@
   .ozet-kart.satis { border-left: 3px solid var(--gold); }
   .ozet-kart .spool { margin-top: 8px; }
   .ozet-kart.oran, .ozet-kart.kar { grid-column: 1 / -1; }
+  .kar-ayrac { border-top: 1px dashed var(--line); margin: 12px 0; }
   .ozet-kart.kar { border-left: 3px solid var(--kar-renk, var(--navy)); }
   .kar-satir { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .kar-oran-blok { text-align: right; }
@@ -572,6 +573,11 @@
     const kar = satisTutar - satilanMaliyet;
     const karOrani = satilanMaliyet > 0 ? (kar / satilanMaliyet) * 100 : 0;
     const karRenk = kar >= 0 ? 'hsl(120, 55%, 35%)' : 'var(--danger)';
+    // Fatura geneli = KDV dahil satis - faturanin TUM net alis tutari (satilmayan stok dahil)
+    const genelKar = satisTutar - alisTutar;
+    const genelOran = alisTutar > 0 ? (genelKar / alisTutar) * 100 : 0;
+    const genelRenk = genelKar >= 0 ? 'hsl(120, 55%, 35%)' : 'var(--danger)';
+    const kalanMaliyet = alisTutar - satilanMaliyet;
     // Fatura geneli satis orani: adet bazinda (satilan / alinan)
     const oran = alinanAdet > 0 ? (satilanAdet / alinanAdet) * 100 : 0;
     const renk = oranRenk(oran);
@@ -590,7 +596,7 @@
         <div class="ozet-kart kar" style="--kar-renk:${karRenk}">
           <div class="kar-satir">
             <div>
-              <div class="olabel">Kâr <span style="text-transform:none;font-weight:500">(KDV dahil satış − net alış)</span></div>
+              <div class="olabel">Satılan Ürünlerden Kâr <span style="text-transform:none;font-weight:500">(KDV dahil satış − net alış)</span></div>
               <div class="odeger" style="color:${karRenk}">${fmtTutar(kar)}</div>
             </div>
             <div class="kar-oran-blok">
@@ -599,6 +605,18 @@
             </div>
           </div>
           <div class="oalt">Satılan ${fmtSayi(satilanAdet)} adetin net alış maliyeti: ${fmtTutar(satilanMaliyet)}</div>
+          <div class="kar-ayrac"></div>
+          <div class="kar-satir">
+            <div>
+              <div class="olabel">Fatura Geneli ${genelKar >= 0 ? 'Kâr' : 'Zarar'} <span style="text-transform:none;font-weight:500">(satış − faturanın tüm net alışı)</span></div>
+              <div class="odeger" style="color:${genelRenk}">${fmtTutar(genelKar)}</div>
+            </div>
+            <div class="kar-oran-blok">
+              <div class="olabel">Oran</div>
+              <div class="odeger" style="color:${genelRenk}">%${fmtSayi(genelOran)}</div>
+            </div>
+          </div>
+          <div class="oalt">Henüz satılmayan ${fmtSayi(alinanAdet - satilanAdet)} adetin maliyeti: ${fmtTutar(kalanMaliyet)}</div>
         </div>
         <div class="ozet-kart oran">
           <div class="olabel">Fatura Satış Oranı (adet)</div>
