@@ -320,7 +320,7 @@
   /* Fatura ozet seridi (modal ust kismi) */
   .ozet-serit {
     display: grid;
-    grid-template-columns: 1fr 1fr 1.2fr;
+    grid-template-columns: 1fr 1fr;
     gap: 12px;
     margin-bottom: 18px;
   }
@@ -343,6 +343,10 @@
   .ozet-kart.alis { border-left: 3px solid var(--navy); }
   .ozet-kart.satis { border-left: 3px solid var(--gold); }
   .ozet-kart .spool { margin-top: 8px; }
+  .ozet-kart.oran, .ozet-kart.kar { grid-column: 1 / -1; }
+  .ozet-kart.kar { border-left: 3px solid var(--kar-renk, var(--navy)); }
+  .kar-satir { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .kar-oran-blok { text-align: right; }
 
   @media (max-width: 680px) {
     .ozet-serit { grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -552,13 +556,22 @@
   }
 
   function ozetHtml(kalemler) {
-    let alisTutar = 0, satisTutar = 0, alinanAdet = 0, satilanAdet = 0;
+    let alisTutar = 0, satisTutar = 0, alinanAdet = 0, satilanAdet = 0, satilanMaliyet = 0;
     for (const r of kalemler) {
-      alisTutar += Number(r.ALIS_TUTARI || 0);
+      const alis = Number(r.ALIS_TUTARI || 0);
+      const alinan = Number(r.ALINAN_ADET || 0);
+      const satilan = Number(r.SATILAN_ADET || 0);
+      alisTutar += alis;
       satisTutar += Number(r.SATIS_TUTARI || 0);
-      alinanAdet += Number(r.ALINAN_ADET || 0);
-      satilanAdet += Number(r.SATILAN_ADET || 0);
+      alinanAdet += alinan;
+      satilanAdet += satilan;
+      // Satilan adetlerin net alis maliyeti: birim net alis fiyati x satilan adet
+      if (alinan > 0) satilanMaliyet += (alis / alinan) * satilan;
     }
+    // Kar = KDV dahil satis tutari - satilan adetlerin net (KDV haric) alis maliyeti
+    const kar = satisTutar - satilanMaliyet;
+    const karOrani = satilanMaliyet > 0 ? (kar / satilanMaliyet) * 100 : 0;
+    const karRenk = kar >= 0 ? 'hsl(120, 55%, 35%)' : 'var(--danger)';
     // Fatura geneli satis orani: adet bazinda (satilan / alinan)
     const oran = alinanAdet > 0 ? (satilanAdet / alinanAdet) * 100 : 0;
     const renk = oranRenk(oran);
@@ -573,6 +586,19 @@
           <div class="olabel">Satış Tutarı <span style="text-transform:none;font-weight:500">(KDV dahil)</span></div>
           <div class="odeger">${fmtTutar(satisTutar)}</div>
           <div class="oalt">${fmtSayi(satilanAdet)} adet satıldı</div>
+        </div>
+        <div class="ozet-kart kar" style="--kar-renk:${karRenk}">
+          <div class="kar-satir">
+            <div>
+              <div class="olabel">Kâr <span style="text-transform:none;font-weight:500">(KDV dahil satış − net alış)</span></div>
+              <div class="odeger" style="color:${karRenk}">${fmtTutar(kar)}</div>
+            </div>
+            <div class="kar-oran-blok">
+              <div class="olabel">Kâr Oranı</div>
+              <div class="odeger" style="color:${karRenk}">%${fmtSayi(karOrani)}</div>
+            </div>
+          </div>
+          <div class="oalt">Satılan ${fmtSayi(satilanAdet)} adetin net alış maliyeti: ${fmtTutar(satilanMaliyet)}</div>
         </div>
         <div class="ozet-kart oran">
           <div class="olabel">Fatura Satış Oranı (adet)</div>
