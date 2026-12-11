@@ -317,6 +317,39 @@
 
   .modal-body { padding: 18px 22px 24px; max-height: 70vh; overflow-y: auto; }
 
+  /* Fatura ozet seridi (modal ust kismi) */
+  .ozet-serit {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.2fr;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .ozet-kart {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    background: #FBFBF8;
+  }
+  .ozet-kart .olabel {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--ink-soft); font-weight: 600;
+  }
+  .ozet-kart .odeger {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 19px; font-weight: 600; color: var(--navy-deep);
+    margin-top: 4px; white-space: nowrap;
+  }
+  .ozet-kart .oalt { font-size: 11.5px; color: var(--ink-soft); margin-top: 2px; }
+  .ozet-kart.alis { border-left: 3px solid var(--navy); }
+  .ozet-kart.satis { border-left: 3px solid var(--gold); }
+  .ozet-kart .spool { margin-top: 8px; }
+
+  @media (max-width: 680px) {
+    .ozet-serit { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ozet-kart.oran { grid-column: 1 / -1; }
+    .ozet-kart .odeger { font-size: 16px; }
+  }
+
   @media (max-width: 680px) {
     .modal-backdrop { padding: 0; }
     .modal-box { max-width: 100%; height: 100%; border-radius: 0; display: flex; flex-direction: column; }
@@ -518,11 +551,42 @@
       </table>`;
   }
 
+  function ozetHtml(kalemler) {
+    let alisTutar = 0, satisTutar = 0, alinanAdet = 0, satilanAdet = 0;
+    for (const r of kalemler) {
+      alisTutar += Number(r.ALIS_TUTARI || 0);
+      satisTutar += Number(r.SATIS_TUTARI || 0);
+      alinanAdet += Number(r.ALINAN_ADET || 0);
+      satilanAdet += Number(r.SATILAN_ADET || 0);
+    }
+    // Fatura geneli satis orani: adet bazinda (satilan / alinan)
+    const oran = alinanAdet > 0 ? (satilanAdet / alinanAdet) * 100 : 0;
+    const renk = oranRenk(oran);
+    return `
+      <div class="ozet-serit">
+        <div class="ozet-kart alis">
+          <div class="olabel">Alış Tutarı</div>
+          <div class="odeger">${fmtTutar(alisTutar)}</div>
+          <div class="oalt">${fmtSayi(alinanAdet)} adet · ${kalemler.length} kalem</div>
+        </div>
+        <div class="ozet-kart satis">
+          <div class="olabel">Satış Tutarı</div>
+          <div class="odeger">${fmtTutar(satisTutar)}</div>
+          <div class="oalt">${fmtSayi(satilanAdet)} adet satıldı</div>
+        </div>
+        <div class="ozet-kart oran">
+          <div class="olabel">Fatura Satış Oranı (adet)</div>
+          <div class="odeger" style="color:${renk}">%${fmtSayi(oran)}</div>
+          <div class="spool"><div class="spool-fill" style="width:${Math.min(oran,100)}%; background:${renk}"></div></div>
+        </div>
+      </div>`;
+  }
+
   function faturaAc(f) {
     modalCari.textContent = f.CARI_ADI || '—';
     modalFno.textContent = f.FICHENO;
     modalTarih.textContent = fmtTarih(f.FATURA_TARIHI);
-    modalBody.innerHTML = detayTabloHtml(f.kalemler);
+    modalBody.innerHTML = ozetHtml(f.kalemler) + detayTabloHtml(f.kalemler);
     modalBackdrop.classList.add('show');
     document.body.style.overflow = 'hidden';
   }
