@@ -527,9 +527,9 @@
             <div class="kalem-tarih">Alış tarihi: ${fmtTarih(r.FATURA_TARIHI)}</div>
           </td>
           <td class="num" data-label="Alınan">${fmtSayi(r.ALINAN_ADET)}</td>
-          <td class="tutar" data-label="Alış Tutarı">${fmtTutar(r.ALIS_TUTARI)}</td>
+          <td class="tutar" data-label="Alış (net)">${fmtTutar(r.ALIS_TUTARI)}</td>
           <td class="num" data-label="Satılan">${fmtSayi(r.SATILAN_ADET)}</td>
-          <td class="tutar" data-label="Satış Tutarı">${fmtTutar(r.SATIS_TUTARI)}</td>
+          <td class="tutar" data-label="Satış (KDV dahil)">${fmtTutar(r.SATIS_TUTARI)}</td>
           <td class="num" data-label="Kalan (tahmini)">${fmtSayi(r.TAHMINI_KALAN_ADET)}</td>
           <td class="oran-cell">
             <div class="spool"><div class="spool-fill" style="width:${Math.min(oran,100)}%; background:${renk}"></div></div>
@@ -542,8 +542,8 @@
       <table class="detay-tablo">
         <thead>
           <tr>
-            <th>Stok</th><th class="num">Alınan</th><th class="num">Alış Tutarı</th>
-            <th class="num">Satılan</th><th class="num">Satış Tutarı</th>
+            <th>Stok</th><th class="num">Alınan</th><th class="num">Alış (net)</th>
+            <th class="num">Satılan</th><th class="num">Satış (KDV dahil)</th>
             <th class="num">Kalan (tahmini)</th><th>Satış Oranı</th>
           </tr>
         </thead>
@@ -565,12 +565,12 @@
     return `
       <div class="ozet-serit">
         <div class="ozet-kart alis">
-          <div class="olabel">Alış Tutarı</div>
+          <div class="olabel">Alış Tutarı <span style="text-transform:none;font-weight:500">(net, KDV hariç)</span></div>
           <div class="odeger">${fmtTutar(alisTutar)}</div>
           <div class="oalt">${fmtSayi(alinanAdet)} adet · ${kalemler.length} kalem</div>
         </div>
         <div class="ozet-kart satis">
-          <div class="olabel">Satış Tutarı</div>
+          <div class="olabel">Satış Tutarı <span style="text-transform:none;font-weight:500">(KDV dahil)</span></div>
           <div class="odeger">${fmtTutar(satisTutar)}</div>
           <div class="oalt">${fmtSayi(satilanAdet)} adet satıldı</div>
         </div>
@@ -630,7 +630,7 @@
     icerikEl.innerHTML = `
       <div class="fatura-list">
         <div class="fatura-head">
-          <div>Fatura No</div><div>Tarih</div><div>Cari</div><div style="text-align:right">Kalem</div><div style="text-align:right">Tutar</div><div></div>
+          <div>Fatura No</div><div>Tarih</div><div>Cari</div><div style="text-align:right">Kalem</div><div style="text-align:right">Net Alış</div><div></div>
         </div>
         ${satirlarHtml}
       </div>`;
