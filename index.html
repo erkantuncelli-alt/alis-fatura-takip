@@ -489,6 +489,52 @@
       color: var(--ink-soft); font-weight: 600; margin-right: 8px;
     }
   }
+
+  /* ===== SATILMAYAN URUN LISTESI (duz tablo) ===== */
+  .l-tablo-kutu { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  table.l-tablo { width: 100%; border-collapse: collapse; }
+  .l-tablo thead th {
+    position: sticky; top: 0; background: #F5F4EF; z-index: 1;
+    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--ink-soft); font-weight: 600; padding: 10px 12px; border-bottom: 1px solid var(--line);
+    cursor: pointer; user-select: none; white-space: nowrap;
+  }
+  .l-tablo thead th:hover { color: var(--navy); }
+  .l-tablo thead th.sirali { color: var(--navy-deep); }
+  .l-tablo thead th .ok { font-size: 10px; margin-left: 3px; }
+  .l-tablo td { padding: 9px 12px; font-size: 13.5px; border-bottom: 1px solid #EDEBE3; vertical-align: middle; }
+  .l-tablo tbody tr:last-child td { border-bottom: none; }
+  .l-tablo tbody tr:hover { background: #FAFAF7; }
+  .l-tablo .c-num { text-align: right; font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+  .l-tablo .c-urun { font-weight: 600; color: var(--navy-deep); }
+  .l-tablo .c-urun .lk { display: block; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft); font-weight: 400; }
+  .l-tablo .c-ted { color: var(--ink-soft); font-size: 12.5px; }
+  .karar-rozet {
+    display: inline-block; padding: 3px 9px; border-radius: 10px; font-size: 11.5px; font-weight: 700;
+    background: var(--kbg); color: var(--kc); white-space: nowrap;
+  }
+  .l-ozet { font-size: 13px; color: var(--ink-soft); margin: -6px 0 12px; }
+  .l-ozet b { color: var(--navy-deep); font-family: 'JetBrains Mono', monospace; }
+  .csv-btn {
+    border: 1px solid var(--line); background: var(--surface); color: var(--navy);
+    border-radius: 8px; padding: 10px 14px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .csv-btn:hover { background: #F5F4EF; }
+  @media (max-width: 680px) {
+    .l-tablo thead { display: none; }
+    .l-tablo, .l-tablo tbody, .l-tablo tr { display: block; width: 100%; }
+    .l-tablo tr {
+      display: grid; grid-template-columns: 1fr auto; column-gap: 10px; row-gap: 3px;
+      padding: 10px 12px; border-bottom: 1px solid #EDEBE3;
+    }
+    .l-tablo td { display: block; padding: 0; border: none; font-size: 13px; }
+    .l-tablo td.c-urun { grid-column: 1; }
+    .l-tablo td.c-karar { grid-column: 2; grid-row: 1; text-align: right; }
+    .l-tablo td.c-ted { grid-column: 1 / -1; }
+    .l-tablo td.c-adet::before { content: 'Adet: '; color: var(--ink-soft); font-family: 'Inter', sans-serif; }
+    .l-tablo td.c-adet { grid-column: 1; text-align: left; }
+    .l-tablo td.c-tutar { grid-column: 2; font-weight: 600; color: var(--navy-deep); }
+  }
 </style>
 </head>
 <body>
@@ -499,6 +545,7 @@
     <nav class="sekmeler">
       <button class="sekme aktif" data-sekme="alis">Alış Faturaları</button>
       <button class="sekme" data-sekme="satilmayan">Satılmayan Ürünler <span class="say" hidden></span></button>
+      <button class="sekme" data-sekme="liste">Satılmayan Ürün Listesi</button>
     </nav>
 
     <section class="tab-panel" id="tabAlis">
@@ -528,6 +575,16 @@
       <div class="son-guncelleme" id="sSonGuncelleme"></div>
 
       <div id="sIcerik"><div class="loading-state">Yükleniyor…</div></div>
+    </section>
+
+    <section class="tab-panel" id="tabListe" hidden>
+      <div class="toolbar" id="lToolbar">
+        <input type="text" class="search-box" id="lArama" placeholder="Ürün, varyant veya tedarikçi ile ara…" autocomplete="off">
+        <div class="chips" id="lChips"></div>
+        <button class="csv-btn" id="lCsv">⬇ Excel (CSV)</button>
+      </div>
+      <div class="l-ozet" id="lOzet"></div>
+      <div id="lIcerik"><div class="loading-state">Yükleniyor…</div></div>
     </section>
 
     <footer>Navigator → Google Sheets üzerinden günlük güncellenir</footer>
@@ -903,6 +960,7 @@
   const SEKMELER = {
     alis:       { panel: 'tabAlis',       baslik: 'Alış Fatura Satış Takip' },
     satilmayan: { panel: 'tabSatilmayan', baslik: 'Satılmayan Ürünler' },
+    liste:      { panel: 'tabListe',      baslik: 'Satılmayan Ürün Listesi' },
   };
   const h1 = document.getElementById('anaBaslik');
   function sekmeAc(key) {
@@ -1184,6 +1242,97 @@
   modalBackdrop.addEventListener('click', e => { if (e.target === modalBackdrop) modalKapat(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && modalBackdrop.classList.contains('show')) modalKapat(); });
 
+  /* ---------- DUZ LISTE SEKMESI ---------- */
+  const KARAR_ETIKET = { '90': 'Bir daha alma', '60': 'Durdur', '30': 'İzle', 'yv': 'Azalt' };
+  const KARAR_SIRA   = { '90': 0, '60': 1, 'yv': 2, '30': 3 };
+  const lArama = $('lArama');
+  let lKarar = 'hepsi';
+  let lSira = { kolon: 'tutar', yon: -1 };
+  let lGosterilen = [];
+
+  const L_KOLONLAR = [
+    { key: 'urun',  baslik: 'Ürün',          deger: r => trLower(r.STOK_ADI) },
+    { key: 'var',   baslik: 'Varyant',       deger: r => trLower(r._varyant || '') },
+    { key: 'adet',  baslik: 'Eldeki adet',   deger: r => r._adet, num: true },
+    { key: 'tutar', baslik: 'Bağlı sermaye', deger: r => r._tutar, num: true },
+    { key: 'karar', baslik: 'Karar',         deger: r => KARAR_SIRA[r._k] },
+    { key: 'ted',   baslik: 'Tedarikçi',     deger: r => trLower(r.CARI_ADI) },
+  ];
+
+  function lFiltreli() {
+    const q = trLower(lArama.value).trim();
+    return SATIRLAR.filter(r => {
+      if (lKarar !== 'hepsi' && r._k !== lKarar) return false;
+      if (!q) return true;
+      return trLower(r.STOK_ADI).includes(q) || trLower(r.VARYANT).includes(q) ||
+             trLower(r.STOK_KODU).includes(q) || trLower(r.CARI_ADI).includes(q);
+    });
+  }
+
+  function lChipsCiz() {
+    const secenek = [{ key: 'hepsi', etiket: 'Tümü' },
+      { key: '90', etiket: 'Bir daha alma' }, { key: '60', etiket: 'Durdur' },
+      { key: 'yv', etiket: 'Azalt' }, { key: '30', etiket: 'İzle' }];
+    $('lChips').innerHTML = secenek.map(k => {
+      const n = k.key === 'hepsi' ? SATIRLAR.length : SATIRLAR.filter(r => r._k === k.key).length;
+      return `<button class="chip ${lKarar === k.key ? 'aktif' : ''}" data-k="${k.key}">${k.etiket} (${n})</button>`;
+    }).join('');
+    $('lChips').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { lKarar = b.dataset.k; lChipsCiz(); lTabloCiz(); }));
+  }
+
+  function lTabloCiz() {
+    const kol = L_KOLONLAR.find(k => k.key === lSira.kolon);
+    lGosterilen = lFiltreli().sort((a, b) => {
+      const x = kol.deger(a), y = kol.deger(b);
+      if (x < y) return -1 * lSira.yon;
+      if (x > y) return 1 * lSira.yon;
+      return b._tutar - a._tutar;
+    });
+    const toplamTutar = lGosterilen.reduce((s, r) => s + r._tutar, 0);
+    const toplamAdet = lGosterilen.reduce((s, r) => s + r._adet, 0);
+    $('lOzet').innerHTML = `<b>${lGosterilen.length}</b> satır · <b>${fmtSayi(toplamAdet)}</b> adet · bağlı sermaye <b>${fmtTutar(toplamTutar)}</b>`;
+
+    if (!lGosterilen.length) { $('lIcerik').innerHTML = `<div class="empty-state">Bu filtreye uyan ürün yok.</div>`; return; }
+
+    const q = trLower(lArama.value).trim();
+    const KLS = { '90': 'k90', '60': 'k60', '30': 'k30', 'yv': 'kyv' };
+    const bas = L_KOLONLAR.map(k => `<th class="${k.num ? 'c-num' : ''} ${lSira.kolon === k.key ? 'sirali' : ''}" data-k="${k.key}">${k.baslik}${lSira.kolon === k.key ? `<span class="ok">${lSira.yon < 0 ? '▼' : '▲'}</span>` : ''}</th>`).join('');
+    const satirlar = lGosterilen.map(r => `
+      <tr>
+        <td class="c-urun">${vurgula(r.STOK_ADI, q)}<span class="lk">${esc(r.STOK_KODU)}</span></td>
+        <td class="c-var">${r._varyant ? vurgula(r._varyant, q) : '<span class="kucuk">—</span>'}</td>
+        <td class="c-num c-adet">${fmtSayi(r._adet)}</td>
+        <td class="c-num c-tutar">${fmtTutar(r._tutar)}</td>
+        <td class="c-karar"><span class="karar-rozet ${KLS[r._k]}">${KARAR_ETIKET[r._k]}</span></td>
+        <td class="c-ted">${vurgula(r.CARI_ADI || '—', q)}</td>
+      </tr>`).join('');
+    $('lIcerik').innerHTML = `<div class="l-tablo-kutu"><table class="l-tablo"><thead><tr>${bas}</tr></thead><tbody>${satirlar}</tbody></table></div>`;
+    $('lIcerik').querySelectorAll('th').forEach(th => th.addEventListener('click', () => {
+      const k = th.dataset.k;
+      if (lSira.kolon === k) lSira.yon *= -1;
+      else lSira = { kolon: k, yon: (k === 'adet' || k === 'tutar') ? -1 : 1 };
+      lTabloCiz();
+    }));
+  }
+
+  function lCsvIndir() {
+    const sat = [['Urun', 'Stok Kodu', 'Varyant', 'Eldeki Adet', 'Bagli Sermaye', 'Karar', 'Tedarikci']];
+    for (const r of lGosterilen) {
+      sat.push([r.STOK_ADI, r.STOK_KODU, r._varyant || '', String(r._adet).replace('.', ','),
+                String(Math.round(r._tutar * 100) / 100).replace('.', ','), KARAR_ETIKET[r._k], r.CARI_ADI || '']);
+    }
+    const csv = '\ufeff' + sat.map(x => x.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(';')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'satilmayan_urun_listesi_' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  lArama.addEventListener('input', lTabloCiz);
+  $('lCsv').addEventListener('click', lCsvIndir);
+  window.addEventListener('scroll', () => $('lToolbar').classList.toggle('stuck', window.scrollY > 4));
+
   /* ---------- veri ---------- */
   async function veriYukle(manuel) {
     statusEl.textContent = 'Yükleniyor…'; statusEl.classList.remove('error');
@@ -1202,9 +1351,12 @@
       sonGuncellemeEl.textContent = (vz ? 'Veri güncellemesi: ' + vz + ' · ' : '') + 'Sayfa yüklenme: ' + new Date().toLocaleTimeString('tr-TR');
       kademeKartlariCiz();
       listeCiz();
+      lChipsCiz();
+      lTabloCiz();
     } catch (err) {
       statusEl.textContent = err.message || 'Veri yüklenemedi.'; statusEl.classList.add('error');
       icerikEl.innerHTML = `<div class="empty-state">Veri yüklenemedi. Sayfayı yenilemeyi dene.</div>`;
+      $('lIcerik').innerHTML = `<div class="empty-state">Veri yüklenemedi. Sayfayı yenilemeyi dene.</div>`;
     } finally {
       yenileBtn.disabled = false; yenileBtn.classList.remove('loading');
     }
@@ -1215,8 +1367,8 @@
   window.addEventListener('scroll', () => $('sToolbar').classList.toggle('stuck', window.scrollY > 4));
 
   // Veriyi sekme ilk acildiginda yukle (sayfa satilmayan sekmesiyle acilirsa hemen)
-  document.addEventListener('sekme-acildi', e => { if (e.detail === 'satilmayan' && !yuklendi) veriYukle(false); });
-  if (location.hash === '#satilmayan') veriYukle(false);
+  document.addEventListener('sekme-acildi', e => { if ((e.detail === 'satilmayan' || e.detail === 'liste') && !yuklendi) veriYukle(false); });
+  if (location.hash === '#satilmayan' || location.hash === '#liste') veriYukle(false);
   // Sekme rozetindeki sayi icin arka planda da yukle
   else setTimeout(() => { if (!yuklendi) veriYukle(false); }, 1500);
 })();
