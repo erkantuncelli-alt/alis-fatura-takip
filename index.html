@@ -381,9 +381,10 @@
   .k90 { --kc: #A13A2C; --kbg: #F6E3DF; }
   .k60 { --kc: #B86A1F; --kbg: #F7EAD9; }
   .k30 { --kc: #8A7A2A; --kbg: #F2EED8; }
+  .kyv { --kc: #3F6283; --kbg: #E3EBF3; }
 
   .s-lead { font-size: 13.5px; color: var(--ink-soft); margin: 0 0 18px; max-width: 680px; line-height: 1.5; }
-  .kademe-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kademe-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
   .kademe-kart {
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
     padding: 14px 16px; cursor: pointer; text-align: left; font: inherit; color: inherit;
@@ -404,7 +405,7 @@
   .chip.aktif { background: var(--navy); color: #fff; border-color: var(--navy); }
 
   .liste { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-  .liste-head, .ted-row { display: grid; grid-template-columns: 1fr 230px 130px 20px; gap: 14px; align-items: center; padding: 14px 16px; }
+  .liste-head, .ted-row { display: grid; grid-template-columns: 1fr 300px 130px 20px; gap: 14px; align-items: center; padding: 14px 16px; }
   .liste-head {
     padding: 10px 16px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
     color: var(--ink-soft); font-weight: 600; background: #F5F4EF; border-bottom: 1px solid var(--line);
@@ -423,7 +424,8 @@
   }
   .rozet.bos { opacity: 0.35; }
 
-  .m-ozet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+  .m-ozet { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+  .yavas-not { color: #3F6283; font-weight: 600; }
   .m-ozet .kart { border: 1px solid var(--line); border-left: 3px solid var(--kc); border-radius: 8px; padding: 10px 12px; background: #FBFBF8; }
   .m-ozet .kl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; color: var(--kc); }
   .m-ozet .kv { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 600; color: var(--navy-deep); margin-top: 3px; }
@@ -513,7 +515,7 @@
     </section>
 
     <section class="tab-panel" id="tabSatilmayan" hidden>
-      <p class="s-lead">Son satışından sonra alınıp hiç satılmayan ürünler, tedarikçiye ve varyanta göre. Süre, satılmayan ilk alıştan bugüne sayılır. Tutarlar net alış (KDV hariç).</p>
+      <p class="s-lead">Alındıktan sonra hiç satılmayan (30 / 60 / 90+ gün) ve yavaş satan ürünler, tedarikçiye ve varyanta göre. Yavaş satan: son alış 90 günden eski, son 90 günde stoğun %10'undan azı satılmış. Tutarlar net alış (KDV hariç).</p>
 
       <div class="kademe-grid" id="sKademeGrid"></div>
 
@@ -929,6 +931,7 @@
     { key: '90', etiket: '90+ gün', karar: 'Bir daha alınmamalı', cls: 'k90' },
     { key: '60', etiket: '60 gün',  karar: 'Alımı durdur',        cls: 'k60' },
     { key: '30', etiket: '30 gün',  karar: 'İzle',                cls: 'k30' },
+    { key: 'yv', etiket: 'Yavaş satan', karar: 'Alımı azalt',     cls: 'kyv' },
   ];
 
   const $ = id => document.getElementById(id);
@@ -975,6 +978,7 @@
   }
   function kademeKey(r) {
     const k = String(r.KADEME || '');
+    if (k.toUpperCase().startsWith('YAVAS')) return 'yv';
     if (k.startsWith('90')) return '90';
     if (k.startsWith('60')) return '60';
     if (k.startsWith('30')) return '30';
@@ -1003,6 +1007,8 @@
       _hic: String(r.HIC_SATILMADI) === '1' || r.HIC_SATILMADI === true,
       _urunSatiyor: String(r.URUN_SATIYOR) === '1' || r.URUN_SATIYOR === true,
       _varyant: varyantKisa(r),
+      _son90: num(r.SON_90_GUN_SATIS),
+      _stok: num(r.MEVCUT_STOK),
     };
   }
 
@@ -1022,7 +1028,7 @@
       const key = r.CARI_KODU || r.CARI_ADI || '—';
       if (!map.has(key)) map.set(key, {
         CARI_KODU: r.CARI_KODU, CARI_ADI: r.CARI_ADI, satirlar: [], urunKodlari: new Set(),
-        tutar: 0, sayac: { '90': 0, '60': 0, '30': 0 }, tutarK: { '90': 0, '60': 0, '30': 0 }
+        tutar: 0, sayac: { '90': 0, '60': 0, '30': 0, 'yv': 0 }, tutarK: { '90': 0, '60': 0, '30': 0, 'yv': 0 }
       });
       const t = map.get(key);
       t.satirlar.push(r);
@@ -1092,7 +1098,10 @@
     const adet = rs.reduce((s, r) => s + r._adet, 0);
     const satiyor = rs.some(r => r._urunSatiyor);
     const urunSon = rs.map(r => parseTarih(r.URUN_SON_SATIS)).filter(Boolean).sort((a, b) => b - a)[0];
-    const durum = satiyor
+    const yavasMi = rs[0]._k === 'yv';
+    const durum = yavasMi
+      ? `<div class="uson yavas-not">● Yavaş satıyor: son 90 günde ${fmtSayi(rs.reduce((s, r) => s + r._son90, 0))} adet satıldı, stokta ${fmtSayi(rs.reduce((s, r) => s + r._stok, 0))} adet var</div>`
+      : satiyor
       ? `<div class="uson satiyor">● Ürün satıyor, sadece bu ${rs.length > 1 ? 'varyantlar' : 'varyant'} satmıyor${urunSon ? ' · ürünün son satışı ' + urunSon.toLocaleDateString('tr-TR') : ''}</div>`
       : `<div class="uson olu">● Ürünün hiçbir varyantı bu alıştan sonra satmadı</div>`;
 
@@ -1106,8 +1115,10 @@
         <td data-label="Bekleme"><span class="gun">${fmtSayi(r._gun)} gün</span></td>
         <td class="num" data-label="Adet">${fmtSayi(r._adet)}</td>
         <td class="num" data-label="Tutar">${fmtTutar(r._tutar)}</td>
-        <td data-label="İlk alış"><span>${fmtTarih(r.ILK_ALIS_TARIHI)}<div class="kucuk">Fatura ${esc(r.SON_FATURA_NO || '—')}</div></span></td>
-        <td data-label="Son satış">${r._hic ? '<span class="hic">Hiç satılmadı</span>' : fmtTarih(r.SON_SATIS_TARIHI)}</td>
+        <td data-label="${r._k === 'yv' ? 'Son alış' : 'İlk alış'}"><span>${fmtTarih(r._k === 'yv' ? r.SON_ALIS_TARIHI : r.ILK_ALIS_TARIHI)}<div class="kucuk">Fatura ${esc(r.SON_FATURA_NO || '—')}</div></span></td>
+        <td data-label="${r._k === 'yv' ? 'Son 90 gün' : 'Son satış'}">${r._k === 'yv'
+          ? `<span class="yavas-not">${fmtSayi(r._son90)} adet</span><div class="kucuk">son satış ${fmtTarih(r.SON_SATIS_TARIHI)}</div>`
+          : (r._hic ? '<span class="hic">Hiç satılmadı</span>' : fmtTarih(r.SON_SATIS_TARIHI))}</td>
       </tr>`).join('');
 
     return `
@@ -1124,7 +1135,7 @@
           </div>
         </div>
         <table class="varyant-tablo">
-          <thead><tr><th>${varyantliMi ? 'Varyant' : ''}</th><th>Bekleme</th><th class="num">Adet</th><th class="num">Tutar</th><th>İlk alış</th><th>Son satış</th></tr></thead>
+          <thead><tr><th>${varyantliMi ? 'Varyant' : ''}</th><th>${yavasMi ? 'Son alıştan beri' : 'Bekleme'}</th><th class="num">${yavasMi ? 'Stok' : 'Adet'}</th><th class="num">Tutar</th><th>${yavasMi ? 'Son alış' : 'İlk alış'}</th><th>${yavasMi ? 'Son 90 gün satış' : 'Son satış'}</th></tr></thead>
           <tbody>${satirlar}</tbody>
         </table>
       </div>`;
