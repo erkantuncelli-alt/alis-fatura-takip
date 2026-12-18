@@ -795,19 +795,29 @@
   }
 
   function ozetHtml(kalemler) {
-    let alisTutar = 0, satisTutar = 0, alinanAdet = 0, satilanAdet = 0, satilanMaliyet = 0, iadeAdet = 0, iadeTutar = 0;
+    let alisTutar = 0, satisTutar = 0, alinanAdet = 0, satilanAdet = 0, satilanMaliyet = 0,
+        iadeAdet = 0, iadeTutar = 0, kalanMaliyet = 0, iadeFarki = 0;
     for (const r of kalemler) {
-      const alis = Number(r.ALIS_TUTARI || 0);
-      const alinan = Number(r.ALINAN_ADET || 0);
+      const alis = Number(r.ALIS_TUTARI || 0);        // iade dusulmus net tutar
+      const alinan = Number(r.ALINAN_ADET || 0);      // iade dusulmus net adet
       const satilan = Number(r.SATILAN_ADET || 0);
+      const iAdet = Number(r.IADE_ADET || 0);
+      const iTutar = Number(r.IADE_TUTARI || 0);
       alisTutar += alis;
       satisTutar += Number(r.SATIS_TUTARI || 0);
       alinanAdet += alinan;
       satilanAdet += satilan;
-      iadeAdet += Number(r.IADE_ADET || 0);
-      iadeTutar += Number(r.IADE_TUTARI || 0);
-      // Satilan adetlerin net alis maliyeti: birim net alis fiyati x satilan adet
-      if (alinan > 0) satilanMaliyet += (alis / alinan) * satilan;
+      iadeAdet += iAdet;
+      iadeTutar += iTutar;
+      // Birim alis fiyati faturadaki ORIJINAL fiyattan (iade oncesi) hesaplanir.
+      // Iade farkli fiyattan yapildiysa net tutar/net adet birim maliyeti bozar.
+      const brutAdet = alinan + iAdet;
+      const birim = brutAdet > 0 ? (alis + iTutar) / brutAdet : 0;
+      satilanMaliyet += birim * satilan;
+      kalanMaliyet  += birim * Math.max(alinan - satilan, 0);
+      // Iade fiyat farki: iade edilen malin alis degeri - tedarikciden geri alinan tutar
+      // (+ ise iadede zarar, - ise iadede kazanc)
+      iadeFarki += birim * iAdet - iTutar;
     }
     // Kar = KDV dahil satis tutari - satilan adetlerin net (KDV haric) alis maliyeti
     const kar = satisTutar - satilanMaliyet;
@@ -817,7 +827,6 @@
     const genelKar = satisTutar - alisTutar;
     const genelOran = alisTutar > 0 ? (genelKar / alisTutar) * 100 : 0;
     const genelRenk = genelKar >= 0 ? 'hsl(120, 55%, 35%)' : 'var(--danger)';
-    const kalanMaliyet = alisTutar - satilanMaliyet;
     // Fatura geneli satis orani: adet bazinda (satilan / alinan)
     const oran = alinanAdet > 0 ? (satilanAdet / alinanAdet) * 100 : 0;
     const renk = oranRenk(oran);
@@ -845,7 +854,7 @@
               <div class="odeger" style="color:${karRenk}">%${fmtSayi(karOrani)}</div>
             </div>
           </div>
-          <div class="oalt">Satılan ${fmtSayi(satilanAdet)} adetin net alış maliyeti: ${fmtTutar(satilanMaliyet)}</div>
+          <div class="oalt">Satılan ${fmtSayi(satilanAdet)} adetin alış maliyeti (fatura birim fiyatıyla): ${fmtTutar(satilanMaliyet)}</div>
           <div class="kar-ayrac"></div>
           <div class="kar-satir">
             <div>
@@ -858,6 +867,7 @@
             </div>
           </div>
           <div class="oalt">Henüz satılmayan ${fmtSayi(alinanAdet - satilanAdet)} adetin maliyeti: ${fmtTutar(kalanMaliyet)}</div>
+          ${iadeAdet > 0 ? `<div class="oalt" style="color:#8A4B12">↩ ${fmtSayi(iadeAdet)} adet iade: tedarikçiden ${fmtTutar(iadeTutar)} geri alındı${Math.abs(iadeFarki) >= 1 ? ` · iade fiyat farkı ${iadeFarki > 0 ? 'zarar' : 'kazanç'}: ${fmtTutar(Math.abs(iadeFarki))}` : ''}</div>` : ''}
         </div>
         <div class="ozet-kart oran">
           <div class="olabel">Fatura Satış Oranı (adet)</div>
