@@ -108,6 +108,12 @@
     vertical-align: middle;
   }
 
+  .badge-iade {
+    display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 10px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;
+    background: #FBE8D3; color: #8A4B12; vertical-align: middle;
+  }
+  .kalem-iade { font-size: 11.5px; color: #8A4B12; margin-top: 2px; font-weight: 600; }
   .kalem-tarih {
     font-size: 11.5px;
     color: var(--ink-soft);
@@ -729,12 +735,14 @@
           CARI_KODU: r.CARI_KODU,
           CARI_ADI: r.CARI_ADI,
           kalemler: [],
-          toplamAlisTutari: 0
+          toplamAlisTutari: 0,
+          iadeTutari: 0
         });
       }
       const f = map.get(key);
       f.kalemler.push(r);
       f.toplamAlisTutari += Number(r.ALIS_TUTARI || 0);
+      f.iadeTutari += Number(r.IADE_TUTARI || 0);
     }
     return Array.from(map.values()).sort((a, b) => {
       const da = parseTarih(a.FATURA_TARIHI);
@@ -759,6 +767,7 @@
             <div class="stok-adi">${escHtml(r.STOK_ADI)}</div>
             <div class="stok-kodu">${escHtml(r.STOK_KODU)}${r.VARYANT ? ' · ' + escHtml(r.VARYANT) : ''}</div>
             <div class="kalem-tarih">Alış tarihi: ${fmtTarih(r.FATURA_TARIHI)}</div>
+            ${Number(r.IADE_ADET || 0) > 0 ? `<div class="kalem-iade">↩ ${fmtSayi(r.IADE_ADET)} adet iade edildi (${fmtTutar(r.IADE_TUTARI)}), alınan adetten düşüldü</div>` : ''}
           </td>
           <td class="num" data-label="Alınan">${fmtSayi(r.ALINAN_ADET)}</td>
           <td class="tutar" data-label="Alış (net)">${fmtTutar(r.ALIS_TUTARI)}</td>
@@ -786,7 +795,7 @@
   }
 
   function ozetHtml(kalemler) {
-    let alisTutar = 0, satisTutar = 0, alinanAdet = 0, satilanAdet = 0, satilanMaliyet = 0;
+    let alisTutar = 0, satisTutar = 0, alinanAdet = 0, satilanAdet = 0, satilanMaliyet = 0, iadeAdet = 0, iadeTutar = 0;
     for (const r of kalemler) {
       const alis = Number(r.ALIS_TUTARI || 0);
       const alinan = Number(r.ALINAN_ADET || 0);
@@ -795,6 +804,8 @@
       satisTutar += Number(r.SATIS_TUTARI || 0);
       alinanAdet += alinan;
       satilanAdet += satilan;
+      iadeAdet += Number(r.IADE_ADET || 0);
+      iadeTutar += Number(r.IADE_TUTARI || 0);
       // Satilan adetlerin net alis maliyeti: birim net alis fiyati x satilan adet
       if (alinan > 0) satilanMaliyet += (alis / alinan) * satilan;
     }
@@ -816,6 +827,7 @@
           <div class="olabel">Alış Tutarı <span style="text-transform:none;font-weight:500">(net, KDV hariç)</span></div>
           <div class="odeger">${fmtTutar(alisTutar)}</div>
           <div class="oalt">${fmtSayi(alinanAdet)} adet · ${kalemler.length} kalem</div>
+          ${iadeAdet > 0 ? `<div class="oalt" style="color:#8A4B12">↩ İade düşüldü: ${fmtSayi(iadeAdet)} adet, ${fmtTutar(iadeTutar)}</div>` : ''}
         </div>
         <div class="ozet-kart satis">
           <div class="olabel">Satış Tutarı <span style="text-transform:none;font-weight:500">(KDV dahil)</span></div>
@@ -892,7 +904,7 @@
 
     const satirlarHtml = gosterilecek.map((f, idx) => `
       <div class="fatura-row" data-idx="${idx}">
-        <div class="fno">${escHtml(f.FICHENO)}${harfIleBasliyorMu(f.FICHENO) ? '<span class="badge-muhasebe">Muhasebe</span>' : ''}</div>
+        <div class="fno">${escHtml(f.FICHENO)}${harfIleBasliyorMu(f.FICHENO) ? '<span class="badge-muhasebe">Muhasebe</span>' : ''}${f.iadeTutari > 0 ? '<span class="badge-iade">İade</span>' : ''}</div>
         <div class="ftarih">${fmtTarih(f.FATURA_TARIHI)}</div>
         <div class="fcari">${vurgula(f.CARI_ADI, q) || '—'}</div>
         <div class="fkalem">${f.kalemler.length} kalem</div>
